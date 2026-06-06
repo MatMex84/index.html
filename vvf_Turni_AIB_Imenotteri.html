@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VVF — Generatore Turni 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:14px;background:#f5f6f8;color:#1a1a1a}
+header{background:#1a3a6c;color:#fff;padding:16px 24px;display:flex;align-items:center;gap:14px}
+header h1{font-size:20px;font-weight:700}
+header p{font-size:12px;color:#a8c0e0;margin-top:2px}
+.main{max-width:960px;margin:0 auto;padding:20px 16px}
+.card{background:#fff;border:1px solid #e0e4ea;border-radius:10px;padding:20px;margin-bottom:16px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.badge{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+label{font-size:12px;color:#666;width:90px}
+input[type=date]{border:1px solid #ccc;border-radius:6px;padding:5px 8px;font-size:12px;background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.info{font-size:11px;color:#777;margin-top:4px}
+.hier{background:#f8f9fb;border-radius:8px;padding:12px;margin-top:12px}
+.hrow{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px;border-bottom:1px solid #eee}
+.hrow:last-child{border:none}
+.q{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#f0f3f8;padding:7px 8px;text-align:left;font-weight:700;border-bottom:1px solid #dde;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+td{padding:6px 8px;border-bottom:1px solid #f0f0f0}
+tr:last-child td{border:none}
+.drop{border:2px dashed #cdd;border-radius:10px;padding:36px;text-align:center;cursor:pointer;transition:background .15s}
+.drop:hover,.drop.ov{background:#f0f5ff;border-color:#4a7fd4}
+.drop .icon{font-size:36px;margin-bottom:8px}
+.drop p{font-size:13px;font-weight:700;color:#555}
+.drop small{color:#999}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:7px;font-weight:700;font-size:13px;cursor:pointer;border:none;transition:opacity .2s}
+.btn:hover{opacity:.88}
+.btn-blue{background:#1a3a6c;color:#fff}
+.btn-green{background:#1a7a3a;color:#fff;font-size:14px;padding:10px 22px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.met{background:#f5f6f8;border-radius:8px;padding:10px;text-align:center}
+.met-v{font-size:22px;font-weight:700}
+.met-l{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+.preview{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pcard{border:1px solid #e0e4ea;border-radius:8px;overflow:hidden;font-size:12px}
+.pcard-hdr{padding:7px 10px;font-weight:700;font-size:12px}
+.prow{display:flex;justify-content:space-between;padding:5px 10px;border-bottom:1px solid #f0f0f0}
+.prow:last-child{border:none}
+.err{background:#fff0f0;border:1px solid #fca5a5;border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12px;color:#b91c1c}
+.warn{background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#92400e}
+.integ{color:#b91c1c;font-weight:700}
+.scroll{overflow:auto;max-height:260px;border:1px solid #e0e4ea;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+  <div style="font-size:36px">🚒</div>
+  <div>
+    <h1>VVF Benevento — Generatore Turni</h1>
+    <p>AIB · Imenotteri · Boschive · AIB TD — distribuzione equa per anzianità</p>
+  </div>
+</header>
+<div class="main">
+
+<!-- STEP 0: Configurazione -->
+<div class="card">
+  <h2><span class="badge" style="background:#dbeafe;color:#1e40af">0</span> Configura i periodi di servizio</h2>
+  <div class="grid2">
+    <div>
+      <div style="font-size:11px;font-weight:700;color:#e53e3e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">🔥 Servizio AIB</div>
+      <div class="row"><label>Primo turno</label><input type="date" id="as" value="2026-06-15" onchange="redraw()"></div>
+      <div class="row"><label>Ultimo turno</label><input type="date" id="ae" value="2026-09-15" onchange="redraw()"></div>
+      <div class="info" id="aib-info"></div>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">🐝 Servizio Imenotteri</div>
+      <div class="row"><label>Primo turno</label><input type="date" id="is" value="2026-06-03" onchange="redraw()"></div>
+      <div class="row"><label>Ultimo turno</label><input type="date" id="ie" value="2026-10-29" onchange="redraw()"></div>
+      <div class="info" id="imen-info"></div>
+    </div>
+  </div>
+  <div class="hier">
+    <div style="font-size:11px;font-weight:700;color:#444;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Gerarchia ruoli</div>
+    <div class="hrow"><span class="q" style="background:#c0dd97;color:#27500a">DOS</span><span style="color:#666;font-size:11px;width:120px">DOS ⊃ CP</span><span>→ slot DOS, CP, SOPI</span></div>
+    <div class="hrow"><span class="q" style="background:#b5d4f4;color:#0c447c">CP</span><span style="color:#666;font-size:11px;width:120px">↔ SOPI bidirez.</span><span>→ slot CP, SOPI (non DOS)</span></div>
+    <div class="hrow"><span class="q" style="background:#fac775;color:#633806">SOPI</span><span style="color:#666;font-size:11px;width:120px">↔ CP bidirez.</span><span>→ slot SOPI, CP</span></div>
+    <div class="hrow"><span class="q" style="background:#f5c4b3;color:#712b13">3°</span><span style="color:#666;font-size:11px;width:120px"></span><span>→ AUT 1°/2° mezzo, VIG, Vig2°</span></div>
+    <div class="hrow"><span class="q" style="background:#faeeda;color:#854f0b">2°</span><span style="color:#666;font-size:11px;width:120px"></span><span>→ AUT 2° mezzo, VIG, Vig2°</span></div>
+    <div class="hrow"><span class="q" style="background:#eeedfe;color:#3c3489">SO</span><span style="color:#666;font-size:11px;width:120px"></span><span>→ slot S.O.</span></div>
+    <div class="hrow"><span class="q" style="background:#d3d1c7;color:#444441">VIG</span><span style="color:#666;font-size:11px;width:120px"></span><span>→ solo slot VIG</span></div>
+    <div style="font-size:11px;color:#888;margin-top:6px;padding-top:6px;border-top:1px solid #eee">IMEN = abilitazione aggiuntiva richiesta per partecipare al servizio Imenotteri</div>
+  </div>
+</div>
+
+<!-- STEP 1: Template -->
+<div class="card">
+  <h2><span class="badge" style="background:#dbeafe;color:#1e40af">1</span> Scarica il template personale</h2>
+  <p style="color:#666;font-size:13px;margin-bottom:12px">
+    Una colonna per ogni qualifica: basta una <strong>X</strong> per abilitarla.
+    Ordine delle righe = seniority (riga 1 = più anziano). Una persona può avere più X.
+  </p>
+  <div class="scroll" style="margin-bottom:14px">
+    <table>
+      <thead><tr>
+        <th>N° Anz.</th><th>Cognome Nome</th>
+        <th style="color:#27500a">DOS</th><th style="color:#0c447c">CP</th>
+        <th style="color:#633806">SOPI</th><th style="color:#712b13">3°</th>
+        <th style="color:#854f0b">2°</th><th style="color:#3c3489">SO</th>
+        <th style="color:#444">VIG</th><th style="color:#085041">IMEN</th>
+        <th>Ferie1 Dal</th><th>Ferie1 Al</th><th>…</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Rossi Mario</td><td style="color:#27500a;font-weight:700">X</td><td style="color:#0c447c;font-weight:700">X</td><td style="color:#633806;font-weight:700">X</td><td></td><td></td><td></td><td></td><td></td><td style="color:#888">10/07/2026</td><td style="color:#888">31/07/2026</td><td></td></tr>
+        <tr><td>2</td><td>Bianchi Luigi</td><td style="color:#27500a;font-weight:700">X</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="color:#085041;font-weight:700">X</td><td style="color:#888">01/08/2026</td><td style="color:#888">20/08/2026</td><td></td></tr>
+        <tr><td>3</td><td>Verdi Anna</td><td></td><td style="color:#0c447c;font-weight:700">X</td><td style="color:#633806;font-weight:700">X</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td style="color:#999;font-style:italic">…</td><td style="color:#999;font-style:italic">altri…</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <button class="btn btn-blue" onclick="dlTemplate()">⬇ Scarica Template Excel</button>
+</div>
+
+<!-- STEP 2: Upload -->
+<div class="card">
+  <h2><span class="badge" id="b2" style="background:#dbeafe;color:#1e40af">2</span> Carica il file compilato</h2>
+  <p style="color:#666;font-size:13px;margin-bottom:10px">Accetta <strong>.xlsx · .xls · .csv</strong></p>
+  <div class="drop" id="drop"
+    onclick="document.getElementById('fi').click()"
+    ondragover="event.preventDefault();this.classList.add('ov')"
+    ondragleave="this.classList.remove('ov')"
+    ondrop="event.preventDefault();this.classList.remove('ov');handleFile(event.dataTransfer.files[0])">
+    <div class="icon">📂</div>
+    <p id="dlabel">Trascina qui o clicca per selezionare</p>
+    <small>Excel o CSV</small>
+  </div>
+  <input id="fi" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(this.files[0]);this.value=''">
+  <div id="errbox"></div>
+</div>
+
+<!-- STEP 3: Personale -->
+<div id="step3" style="display:none" class="card">
+  <h2><span class="badge" style="background:#fef3c7;color:#92400e">3</span> Verifica personale importato</h2>
+  <div class="metrics" id="metrics"></div>
+  <div class="scroll"><table id="ptable">
+    <thead><tr>
+      <th>#</th><th>Nome</th>
+      <th style="color:#27500a">DOS</th><th style="color:#0c447c">CP</th>
+      <th style="color:#633806">SOPI</th><th style="color:#712b13">3°</th>
+      <th style="color:#854f0b">2°</th><th style="color:#3c3489">SO</th>
+      <th>VIG</th><th style="color:#085041">IMEN</th>
+      <th>Ferie</th><th>Turni ass.</th>
+    </tr></thead>
+    <tbody id="ptbody"></tbody>
+  </table></div>
+</div>
+
+<!-- STEP 4: Genera -->
+<div id="step4" style="display:none" class="card">
+  <h2><span class="badge" style="background:#d1fae5;color:#065f46">4</span> Genera file Excel completo</h2>
+  <p style="color:#666;font-size:13px;margin-bottom:14px">4 fogli: Personale · Boschive · AIB TD · Imenotteri — assegnazioni equidistribuite per anzianità.</p>
+  <div class="preview" id="preview"></div>
+  <div id="warnbox"></div>
+  <button class="btn btn-green" onclick="dlExcel()">⬇ Scarica VVF_completo.xlsx</button>
+  <p style="font-size:11px;color:#999;margin-top:8px">⚠ La formattazione condizionale (celle X grigie) va aggiunta manualmente dopo il download.</p>
+</div>
+
+</div>
+<script>
+const QUALS=['DOS','CP','SOPI','3°','2°','SO','VIG','IMEN'];
+const QS={DOS:{bg:'#c0dd97',c:'#27500a'},CP:{bg:'#b5d4f4',c:'#0c447c'},SOPI:{bg:'#fac775',c:'#633806'},'3°':{bg:'#f5c4b3',c:'#712b13'},'2°':{bg:'#faeeda',c:'#854f0b'},SO:{bg:'#eeedfe',c:'#3c3489'},VIG:{bg:'#d3d1c7',c:'#444441'},IMEN:{bg:'#e1f5ee',c:'#085041'}};
+let personnel=[],assignments=null;
+
+function d4(s,e){const r=[];let d=new Date(s);d.setHours(0,0,0,0);const en=new Date(e);en.setHours(0,0,0,0);while(d<=en){r.push(new Date(d));d.setDate(d.getDate()+4);}return r;}
+const fmt=d=>d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'});
+const dk=d=>d.toISOString().slice(0,10);
+
+function parseDt(v){
+  if(!v&&v!==0)return null;
+  if(v instanceof Date){v.setHours(0,0,0,0);return v;}
+  const s=String(v).trim();if(!s)return null;
+  const m=s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+  if(m){let[,d,mo,y]=m;if(y.length===2)y='20'+y;return new Date(+y,+mo-1,+d);}
+  const n=parseFloat(s);if(!isNaN(n)&&n>1000)return new Date(Math.round((n-25569)*86400*1000));
+  return null;
+}
+function inFerie(p,d){const t=d.getTime();return p.ferie.some(f=>t>=f.from.getTime()&&t<=f.to.getTime());}
+
+function canFill(p,slot){
+  if(slot==='CP')   return p.CP||p.SOPI||p.DOS;
+  if(slot==='AUT1') return p['3°'];
+  if(slot==='VIG')  return p.VIG||p['2°']||p['3°'];
+  if(slot==='V2')   return p['2°']||p['3°'];
+  if(slot==='DOS')  return p.DOS;
+  if(slot==='AUT2') return p['2°']||p['3°'];
+  if(slot==='SO')   return p.SO;
+  if(slot==='SOPI') return p.SOPI||p.CP||p.DOS;
+  if(slot==='ICP')  return (p.CP||p.SOPI||p.DOS)&&p.IMEN;
+  if(slot==='IV2')  return (p['2°']||p['3°'])&&p.IMEN;
+  if(slot==='IVIG') return (p.VIG||p['2°']||p['3°'])&&p.IMEN;
+  return false;
+}
+
+function compute(ppl,AIB,IMEN){
+  const cnt={};ppl.forEach(p=>cnt[p.id]=0);
+  const used={};const pdr={};
+  function pick(date,slot,br){
+    const d=dk(date);if(!used[d])used[d]=new Set();
+    const el=ppl.filter(p=>!inFerie(p,date)&&!used[d].has(p.id)&&canFill(p,slot))
+      .sort((a,b)=>cnt[a.id]!==cnt[b.id]?cnt[a.id]-cnt[b.id]:a.si-b.si);
+    if(!el.length)return'Integrazione';
+    const c=el[0];used[d].add(c.id);cnt[c.id]++;
+    if(!pdr[c.id])pdr[c.id]={};pdr[c.id][d]=br;return c.name;
+  }
+  const aib=AIB.map(d=>({date:d,cp:pick(d,'CP','CP'),aut:pick(d,'AUT1','AUT'),v1:pick(d,'VIG','VIG'),v2:pick(d,'VIG','VIG'),vm:pick(d,'V2','2°'),dos:pick(d,'DOS','DOS'),aut2:pick(d,'AUT2','AUT'),so:pick(d,'SO','SO'),sopi:pick(d,'SOPI','SOPI')}));
+  const imen=IMEN.map(d=>({date:d,cp:pick(d,'ICP','CP'),v2:pick(d,'IV2','2°'),vig:pick(d,'IVIG','VIG')}));
+  return{aib,imen,cnt,pdr};
+}
+
+function parseRows(rows){
+  const errors=[],result=[];
+  let hi=0;
+  for(let i=0;i<Math.min(rows.length,5);i++){if(rows[i].some(v=>['CP','DOS','SOPI'].includes(String(v).trim()))){hi=i;break;}}
+  const hdr=rows[hi].map(v=>String(v).trim());
+  const ni=Math.max(hdr.findIndex(h=>/nome|cognome/i.test(h)),1);
+  const qc={};QUALS.forEach(q=>{const i=hdr.indexOf(q);if(i>=0)qc[q]=i;});
+  const fb=hdr.findIndex(h=>/ferie.*(dal|from)/i.test(h));
+  const fB=fb>=0?fb:hdr.length-6;
+  rows.slice(hi+1).forEach((row,i)=>{
+    const name=String(row[ni]||'').trim();
+    if(!name||/^(legenda|nota|dos\s*=|cp\s*=|3°|2°\s*=|so\s*=|vig\s*=|imen\s*=|n°)/i.test(name))return;
+    const quals={};QUALS.forEach(q=>{
+      if(qc[q]!==undefined){const v=String(row[qc[q]]||'').trim().toUpperCase();quals[q]=['X','✓','SI','SÌ','S','YES','Y','1','TRUE','V'].includes(v);}
+      else quals[q]=false;
+    });
+    if(!Object.values(quals).some(Boolean)){errors.push(`Riga ${hi+i+2}: nessuna qualifica per "${name}"`);return;}
+    const ferie=[];
+    for(let fi=0;fi<3;fi++){
+      const from=parseDt(row[fB+fi*2]),to=parseDt(row[fB+fi*2+1]);
+      if(from&&to){if(from<=to)ferie.push({from,to});else errors.push(`Ferie ${fi+1} invertite — ${name}`);}
+      else if(from||to)errors.push(`Ferie ${fi+1} incompleto — ${name}`);
+    }
+    result.push({id:result.length,si:result.length,name,...quals,ferie});
+  });
+  return{result,errors};
+}
+
+function dlTemplate(){
+  const h=['N° Anzianità','Cognome Nome',...QUALS,'Ferie1 Dal (gg/mm/aaaa)','Ferie1 Al','Ferie2 Dal','Ferie2 Al','Ferie3 Dal','Ferie3 Al'];
+  const rows=[h,
+    [1,'Rossi Mario','X','X','X','','','','','','10/07/2026','31/07/2026','','','',''],
+    [2,'Bianchi Luigi','X','','','','','','','X','01/08/2026','20/08/2026','','','',''],
+    [3,'Verdi Anna','','X','X','','','','','','','','','','',''],
+    [4,'Esposito Carlo','','','','X','','','','X','15/07/2026','30/07/2026','','','',''],
+    [5,'Mancini Rosa','','','','','X','','','X','','','','','',''],
+    [6,'Romano Lucia','','','','','','X','','','','','','','',''],
+    [7,'Ferrara Dino','','','','','','','X','','','','','','',''],
+    ['',''],
+    ['LEGENDA RUOLI (gerarchia)',''],
+    ['DOS','→ slot DOS, CP, SOPI (DOS ⊃ CP: chi ha DOS può coprire CP ma non viceversa)'],
+    ['CP','→ slot CP e SOPI (↔ SOPI: bidirezionale)'],
+    ['SOPI','→ slot SOPI e CP (↔ CP: bidirezionale)'],
+    ['3°','→ AUT 1° e 2° mezzo, VIG, Vig2°'],
+    ['2°','→ AUT 2° mezzo, VIG, Vig2°'],
+    ['SO','→ slot S.O.'],
+    ['VIG','→ solo slot VIG'],
+    ['IMEN','→ qualifica aggiuntiva per servizio Imenotteri (abbinare sempre ad altro ruolo)'],
+    ['',''],
+    ['ISTRUZIONI',''],
+    ['N° Anzianità','Ordine righe = priorità di assegnazione (riga 1 = più anziano)'],
+    ['Più qualifiche','Una persona può avere più X (es. CP + SOPI, o DOS + IMEN)'],
+    ['Ferie','Inserire date nel formato gg/mm/aaaa. Fino a 3 periodi per persona.'],
+  ];
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:10},{wch:24},...QUALS.map(()=>({wch:6})),...Array(6).fill({wch:22})];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Personale');
+  XLSX.writeFile(wb,'VVF_template_personale.xlsx');
+}
+
+function dlExcel(){
+  const AIB=getAIB(),IMEN=getIMEN();
+  const{aib,imen,cnt,pdr}=assignments;
+  const wb=XLSX.utils.book_new();
+  // Personale
+  const wsP=XLSX.utils.aoa_to_sheet([['N°','Cognome Nome',...QUALS,'Turni tot.','Ferie'],
+    ...personnel.map((p,i)=>[i+1,p.name,...QUALS.map(q=>p[q]?'X':''),cnt[p.id]||0,p.ferie.map(f=>`${fmt(f.from)}→${fmt(f.to)}`).join(' | ')])]);
+  wsP['!cols']=[{wch:4},{wch:24},...QUALS.map(()=>({wch:6})),{wch:8},{wch:35}];
+  XLSX.utils.book_append_sheet(wb,wsP,'Personale');
+  // Boschive
+  const wsB=XLSX.utils.aoa_to_sheet([['Nome',...AIB.map(fmt),'TOT','VIG','AUT','SO','2°','DOS','CP'],
+    ...personnel.map(p=>{const r=[p.name,...AIB.map(d=>{if(inFerie(p,d))return'FERIE';return(pdr[p.id]&&pdr[p.id][dk(d)])||'';})];const t=r.slice(1,AIB.length+1);r.push(t.filter(v=>v&&v!=='FERIE').length,...['VIG','AUT','SO','2°','DOS','CP'].map(x=>t.filter(v=>v===x).length));return r;})]);
+  wsB['!cols']=[{wch:20},...Array(AIB.length).fill({wch:5}),...Array(6).fill({wch:6})];
+  XLSX.utils.book_append_sheet(wb,wsB,'Boschive');
+  // AIB TD
+  const aR=[['AIB T.D.']];
+  for(let i=0;i<aib.length;i+=5){const ch=aib.slice(i,i+5);
+    aR.push(['',...ch.flatMap(a=>[fmt(a.date),'',''])]);
+    [['CP','cp'],['AUT.','aut'],['VIG.','v1'],['VIG.','v2'],['Vig2°','vm']].forEach(([l,k])=>aR.push(['',...ch.flatMap(a=>[l,a[k],''])]));
+    aR.push([]);
+    [['DOS','dos'],['AUT.','aut2'],['S.O.','so'],['SOPI','sopi']].forEach(([l,k])=>aR.push(['',...ch.flatMap(a=>[l,a[k],''])]));
+    aR.push([]);}
+  const wsA=XLSX.utils.aoa_to_sheet(aR);wsA['!cols']=[{wch:1.5},...Array(5).flatMap(()=>[{wch:7},{wch:18},{wch:1.5}])];
+  XLSX.utils.book_append_sheet(wb,wsA,'AIB TD');
+  // Imenotteri
+  const iP=personnel.filter(p=>p.IMEN);
+  const wsI=XLSX.utils.aoa_to_sheet([['Nome',...IMEN.map(fmt),'TOT','CP','Vig2°','VIG'],
+    ...iP.map(p=>{const r=[p.name,...IMEN.map(d=>{if(inFerie(p,d))return'FERIE';return(pdr[p.id]&&pdr[p.id][dk(d)])||'';})];const t=r.slice(1,IMEN.length+1);r.push(t.filter(v=>v&&v!=='FERIE').length,...['CP','2°','VIG'].map(x=>t.filter(v=>v===x).length));return r;})]);
+  wsI['!cols']=[{wch:20},...Array(IMEN.length).fill({wch:5}),...Array(4).fill({wch:6})];
+  XLSX.utils.book_append_sheet(wb,wsI,'Imenotteri');
+  XLSX.writeFile(wb,'VVF_completo.xlsx');
+}
+
+function handleFile(file){
+  if(!file)return;
+  document.getElementById('dlabel').textContent='Elaborazione in corso...';
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      let rows;
+      if(file.name.toLowerCase().endsWith('.csv'))rows=Papa.parse(e.target.result,{skipEmptyLines:false}).data;
+      else{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});}
+      const{result,errors}=parseRows(rows);
+      const eb=document.getElementById('errbox');
+      eb.innerHTML=errors.length?`<div class="err">${errors.map(e=>`<div>• ${e}</div>`).join('')}</div>`:'';
+      if(result.length>0){
+        personnel=result;
+        assignments=compute(result,getAIB(),getIMEN());
+        document.getElementById('dlabel').textContent=`✅ ${file.name} — ${result.length} persone caricate`;
+        document.getElementById('b2').style.background='#d1fae5';document.getElementById('b2').style.color='#065f46';
+        document.getElementById('b2').textContent='✓';
+        redraw();
+      } else document.getElementById('dlabel').textContent='Nessuna persona trovata — verifica il file';
+    }catch(err){document.getElementById('errbox').innerHTML=`<div class="err">Errore: ${err.message}</div>`;
+      document.getElementById('dlabel').textContent='Errore lettura file';}
+  };
+  if(file.name.toLowerCase().endsWith('.csv'))reader.readAsText(file);else reader.readAsArrayBuffer(file);
+}
+
+function getAIB(){return d4(document.getElementById('as').value,document.getElementById('ae').value);}
+function getIMEN(){return d4(document.getElementById('is').value,document.getElementById('ie').value);}
+
+function redraw(){
+  const AIB=getAIB(),IMEN=getIMEN();
+  document.getElementById('aib-info').textContent=`${AIB.length} turni · ${fmt(AIB[0])} → ${fmt(AIB[AIB.length-1])}`;
+  document.getElementById('imen-info').textContent=`${IMEN.length} turni · ${fmt(IMEN[0])} → ${fmt(IMEN[IMEN.length-1])}`;
+  if(!personnel.length)return;
+  if(assignments)assignments=compute(personnel,AIB,IMEN);
+  // Metrics
+  const M=document.getElementById('metrics');
+  const cols=[['Totale',personnel.length,'#1e40af'],['DOS',personnel.filter(p=>p.DOS).length,'#27500a'],['CP',personnel.filter(p=>p.CP).length,'#0c447c'],['SOPI',personnel.filter(p=>p.SOPI).length,'#633806'],['3°',personnel.filter(p=>p['3°']).length,'#712b13'],['2°',personnel.filter(p=>p['2°']).length,'#854f0b'],['SO',personnel.filter(p=>p.SO).length,'#3c3489'],['IMEN',personnel.filter(p=>p.IMEN).length,'#085041']];
+  M.innerHTML=cols.map(([l,v,c])=>`<div class="met"><div class="met-v" style="color:${c}">${v}</div><div class="met-l">${l}</div></div>`).join('');
+  // Table
+  const TB=document.getElementById('ptbody');
+  TB.innerHTML=personnel.map((p,i)=>`<tr>
+    <td style="color:#888">${i+1}</td><td><strong>${p.name}</strong></td>
+    ${['DOS','CP','SOPI','3°','2°','SO','VIG','IMEN'].map(q=>`<td style="text-align:center;font-weight:700;color:${p[q]?QS[q]?.c:'#ddd'}">${p[q]?'X':'·'}</td>`).join('')}
+    <td style="font-size:11px;color:#888">${p.ferie.length?p.ferie.map(f=>`${fmt(f.from)}→${fmt(f.to)}`).join('<br>'):'—'}</td>
+    <td style="text-align:center;font-weight:700;color:#92400e">${assignments?assignments.cnt[p.id]:0}</td>
+  </tr>`).join('');
+  document.getElementById('step3').style.display='block';
+  // Preview
+  if(assignments){
+    const hasI=assignments.aib.some(a=>['cp','dos','sopi'].some(k=>a[k]==='Integrazione'))||assignments.imen.some(a=>['cp','v2','vig'].some(k=>a[k]==='Integrazione'));
+    document.getElementById('warnbox').innerHTML=hasI?`<div class="warn">⚠ <strong>Integrazione richiesta</strong> in alcune date — personale insufficiente per certi ruoli.</div>`:'';
+    document.getElementById('preview').innerHTML=`
+    <div class="pcard">
+      <div class="pcard-hdr" style="background:#dbeafe;color:#1e40af">🔥 Prime 4 date AIB</div>
+      ${assignments.aib.slice(0,4).map(a=>`<div class="prow"><span style="font-weight:700">${fmt(a.date)}</span><span style="color:#555">CP: <span class="${a.cp==='Integrazione'?'integ':''}">${a.cp.split(' ')[0]}</span></span><span style="color:#555">DOS: <span class="${a.dos==='Integrazione'?'integ':''}">${a.dos.split(' ')[0]}</span></span></div>`).join('')}
+      <div style="padding:4px 10px;font-size:11px;color:#999">+ ${assignments.aib.length-4} date</div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-hdr" style="background:#ede9fe;color:#4c1d95">🐝 Prime 4 date Imenotteri</div>
+      ${assignments.imen.slice(0,4).map(a=>`<div class="prow"><span style="font-weight:700">${fmt(a.date)}</span><span style="color:#555">CP: <span class="${a.cp==='Integrazione'?'integ':''}">${a.cp.split(' ')[0]}</span></span><span style="color:#555">VIG: <span class="${a.vig==='Integrazione'?'integ':''}">${a.vig.split(' ')[0]}</span></span></div>`).join('')}
+      <div style="padding:4px 10px;font-size:11px;color:#999">+ ${assignments.imen.length-4} date</div>
+    </div>`;
+    document.getElementById('step4').style.display='block';
+  }
+}
+redraw();
+</script>
+</body>
+</html>
